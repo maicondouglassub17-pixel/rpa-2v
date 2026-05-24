@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPA 2V Conveniências</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0e0e10; --card: #18181c; --card2: #1f1f25;
+    --border: #2a2a35; --accent: #f5c518; --accent2: #e8a800;
+    --red: #e05252; --green: #4ecb71; --text: #f0f0f2;
+    --muted: #888896; --input-bg: #141418;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; top: -30%; right: -20%; width: 600px; height: 600px; background: radial-gradient(circle, rgba(245,197,24,0.06) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 20px 36px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: rgba(14,14,16,0.92); backdrop-filter: blur(12px); z-index: 100; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-box { width: 38px; height: 38px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-weight: 800; font-size: 16px; color: #000; border-radius: 8px; }
+  .logo-text { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; }
+  .logo-text span { color: var(--accent); }
+  .header-tabs { display: flex; gap: 4px; background: var(--card); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+  .tab-btn { padding: 7px 18px; border: none; border-radius: 7px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; transition: all 0.2s; background: transparent; color: var(--muted); }
+  .tab-btn.active { background: var(--accent); color: #000; font-weight: 600; }
+  .tab-btn:hover:not(.active) { color: var(--text); background: var(--card2); }
+
+  .view { display: none; padding: 40px 36px; max-width: 1100px; margin: 0 auto; position: relative; z-index: 1; }
+  .view.active { display: block; }
+
+  .form-header { margin-bottom: 36px; }
+  .form-header h1 { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; line-height: 1.1; margin-bottom: 8px; }
+  .form-header h1 em { font-style: normal; color: var(--accent); }
+  .form-header p { color: var(--muted); font-size: 14px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form-section { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 20px; }
+  .section-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .field input, .field textarea, .field select { background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; transition: border 0.2s, box-shadow 0.2s; outline: none; width: 100%; }
+  .field input:focus, .field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(245,197,24,0.1); }
+  .field textarea { resize: vertical; min-height: 70px; }
+  .field input[readonly] { color: var(--accent); font-family: 'DM Mono', monospace; font-size: 15px; font-weight: 500; }
+  .span-2 { grid-column: span 2; }
+
+  .btn-primary { background: var(--accent); color: #000; border: none; padding: 14px 32px; border-radius: 10px; font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); padding: 12px 24px; border-radius: 10px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .form-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px; }
+
+  .pix-alert { background: rgba(245,197,24,0.08); border: 1px solid rgba(245,197,24,0.35); border-radius: 10px; padding: 12px 16px; display: flex; align-items: flex-start; gap: 10px; margin-top: 8px; }
+  .pix-alert p { font-size: 12px; color: var(--accent); line-height: 1.5; }
+  .pix-alert strong { font-size: 13px; display: block; margin-bottom: 2px; }
+
+  .toast { position: fixed; bottom: 30px; right: 30px; background: var(--green); color: #000; padding: 14px 22px; border-radius: 12px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 10px; transform: translateY(80px); opacity: 0; transition: all 0.3s cubic-bezier(.34,1.56,.64,1); z-index: 9999; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { background: var(--red); color: #fff; }
+
+  /* Sync indicator */
+  .sync-bar { background: rgba(245,197,24,0.1); border: 1px solid rgba(245,197,24,0.2); border-radius: 10px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; margin-bottom: 20px; font-size: 13px; color: var(--accent); }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .login-wrap { display: flex; align-items: center; justify-content: center; min-height: 70vh; }
+  .login-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 48px 44px; width: 100%; max-width: 420px; text-align: center; }
+  .login-card .lock-icon { width: 56px; height: 56px; background: rgba(245,197,24,0.1); border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 20px; border: 1px solid rgba(245,197,24,0.2); }
+  .login-card h2 { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; margin-bottom: 6px; }
+  .login-card p { color: var(--muted); font-size: 13px; margin-bottom: 28px; }
+  .login-card .field { text-align: left; margin-bottom: 14px; }
+  .login-error { color: var(--red); font-size: 12px; margin-top: 8px; display: none; }
+
+  .manager-panel { display: none; }
+  .manager-panel.active { display: block; }
+  .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+  .panel-header h1 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; }
+  .panel-header h1 span { color: var(--accent); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-family: 'DM Mono', monospace; margin-bottom: 8px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; }
+  .stat-value.yellow { color: var(--accent); }
+  .stat-value.green { color: var(--green); }
+
+  .records-section { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .records-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .records-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; }
+  .filter-row { display: flex; gap: 8px; }
+  .filter-btn { padding: 5px 14px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+  .filter-btn.active, .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { text-align: left; padding: 14px 16px; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); background: var(--card2); border-bottom: 1px solid var(--border); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+  tbody tr:hover { background: rgba(245,197,24,0.03); }
+  tbody td { padding: 14px 16px; font-size: 13px; }
+
+  .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; font-family: 'DM Mono', monospace; }
+  .badge-pending { background: rgba(245,197,24,0.12); color: var(--accent); }
+  .badge-validated { background: rgba(78,203,113,0.12); color: var(--green); }
+  .badge-sent { background: rgba(100,160,255,0.12); color: #64a0ff; }
+
+  .action-btns { display: flex; gap: 8px; }
+  .btn-icon { padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.15s; font-family: 'DM Sans', sans-serif; display: flex; align-items: center; gap: 5px; }
+  .btn-icon.validate { border-color: rgba(78,203,113,0.4); color: var(--green); }
+  .btn-icon.validate:hover { background: rgba(78,203,113,0.1); }
+  .btn-icon.pdf { border-color: rgba(245,197,24,0.4); color: var(--accent); }
+  .btn-icon.pdf:hover { background: rgba(245,197,24,0.1); }
+  .btn-icon.email { border-color: rgba(100,160,255,0.4); color: #64a0ff; }
+  .btn-icon.email:hover { background: rgba(100,160,255,0.1); }
+  .btn-icon.delete { border-color: rgba(224,82,82,0.4); color: var(--red); }
+  .btn-icon.delete:hover { background: rgba(224,82,82,0.1); }
+  .btn-icon:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+
+  .loading-overlay { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+  .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); z-index: 500; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 36px; width: 90%; max-width: 520px; position: relative; animation: popIn 0.25s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal-close { position: absolute; top: 16px; right: 16px; background: var(--card2); border: 1px solid var(--border); color: var(--muted); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .modal-close:hover { color: var(--text); }
+  .modal h2 { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; margin-bottom: 20px; }
+  .rpa-preview { background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; padding: 18px; font-family: 'DM Mono', monospace; font-size: 11px; line-height: 1.8; max-height: 320px; overflow-y: auto; margin-bottom: 20px; color: var(--muted); white-space: pre; }
+  .rpa-preview strong { color: var(--text); }
+  .email-field { margin-top: 12px; }
+
+  @media (max-width: 640px) {
+    header { padding: 16px 20px; }
+    .view { padding: 24px 16px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid.three { grid-template-columns: 1fr; }
+    .span-2 { grid-column: span 1; }
+    .stats-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-box">2V</div>
+    <div class="logo-text">Conveniências <span>RPA</span></div>
+  </div>
+  <div class="header-tabs">
+    <button class="tab-btn active" onclick="switchView('freelancer',this)">👤 Meu Serviço</button>
+    <button class="tab-btn" onclick="switchView('manager',this)">🔒 Gerência</button>
+  </div>
+</header>
+
+<!-- FREELANCER -->
+<div class="view active" id="view-freelancer">
+  <div class="form-header">
+    <h1>Registrar <em>Serviço Prestado</em></h1>
+    <p>Preencha os dados abaixo. O RPA será gerado automaticamente após validação da gerência.</p>
+  </div>
+
+  <div class="form-section">
+    <div class="section-label">Dados do Prestador</div>
+    <div class="form-grid">
+      <div class="field span-2">
+        <label>Nome Completo *</label>
+        <input type="text" id="f_nome" placeholder="Ex: Izabela Pinto Liberato dos Santos">
+      </div>
+      <div class="field">
+        <label>CPF *</label>
+        <input type="text" id="f_cpf" placeholder="000.000.000-00" maxlength="14" oninput="document.getElementById('f_pix').value=this.value">
+      </div>
+      <div class="field">
+        <label>RG *</label>
+        <input type="text" id="f_rg" placeholder="00000000-0">
+      </div>
+      <div class="field">
+        <label>PIS</label>
+        <input type="text" id="f_pis" placeholder="000.00000.00-0">
+      </div>
+      <div class="field">
+        <label>Email para receber cópia</label>
+        <input type="email" id="f_email" placeholder="seu@email.com">
+      </div>
+      <div class="field span-2">
+        <label>🔑 Chave PIX para Pagamento</label>
+        <input type="text" id="f_pix" readonly placeholder="Preenchido automaticamente com seu CPF" style="cursor:default">
+        <div class="pix-alert">
+          <p><strong>⚠️ Atenção: O único PIX válido é o CPF!</strong>O pagamento será enviado exclusivamente para a chave PIX tipo CPF. Certifique-se de que seu CPF está cadastrado como chave PIX no seu banco.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-label">Serviço Prestado</div>
+    <div class="form-grid">
+      <div class="field span-2">
+        <label>Descrição do Serviço *</label>
+        <textarea id="f_servico" placeholder="Ex: Entrega de bow e garrafinhas, produção de conteúdo..."></textarea>
+      </div>
+      <div class="field">
+        <label>Data do Serviço *</label>
+        <input type="date" id="f_data">
+      </div>
+      <div class="field">
+        <label>💰 Valor que deseja receber na mão (R$) *</label>
+        <input type="number" id="f_valor" placeholder="Ex: 200,00" step="0.01" min="0" oninput="calcular()">
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <div class="section-label">Cálculo Automático — como ficará no RPA</div>
+    <div class="form-grid three">
+      <div class="field">
+        <label>Alíquota INSS (%)</label>
+        <input type="number" id="f_inss_aliq" value="11" step="0.01" oninput="calcular()">
+      </div>
+      <div class="field">
+        <label>INSS Retido (R$)</label>
+        <input type="text" id="f_inss_val" readonly>
+      </div>
+      <div class="field">
+        <label>Alíquota ISS (%)</label>
+        <input type="number" id="f_iss_aliq" value="0" step="0.01" oninput="calcular()">
+      </div>
+      <div class="field">
+        <label>ISS Retido (R$)</label>
+        <input type="text" id="f_iss_val" readonly>
+      </div>
+      <div class="field">
+        <label>Valor Bruto no RPA (R$)</label>
+        <input type="text" id="f_bruto" readonly style="color:var(--accent)">
+      </div>
+      <div class="field">
+        <label>✅ Você receberá na mão</label>
+        <input type="text" id="f_liquido" readonly style="color:var(--green)">
+      </div>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn-secondary" onclick="limparForm()">Limpar</button>
+    <button class="btn-primary" id="btn-enviar" onclick="enviarServico()">✅ Enviar para Aprovação</button>
+  </div>
+</div>
+
+<!-- MANAGER -->
+<div class="view" id="view-manager">
+  <div id="manager-login" class="login-wrap">
+    <div class="login-card">
+      <div class="lock-icon">🔐</div>
+      <h2>Área da Gerência</h2>
+      <p>Acesso restrito. Digite a senha para continuar.</p>
+      <div class="field">
+        <label>Senha</label>
+        <input type="password" id="senha-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')fazerLogin()">
+      </div>
+      <div class="login-error" id="login-error">Senha incorreta.</div>
+      <br>
+      <button class="btn-primary" style="width:100%;justify-content:center" onclick="fazerLogin()">Entrar →</button>
+    </div>
+  </div>
+
+  <div id="manager-panel" class="manager-panel">
+    <div class="panel-header">
+      <div>
+        <h1>Painel da <span>Gerência</span></h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px">2V Conveniências LTDA · CNPJ 45.352.386/0001-10</p>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn-secondary" onclick="carregarDados()" style="font-size:13px">🔄 Atualizar</button>
+        <button class="btn-secondary" onclick="sairGerencia()" style="font-size:13px">Sair</button>
+      </div>
+    </div>
+
+    <div class="sync-bar">
+      <div class="sync-dot"></div>
+      <span>Conectado à nuvem · dados em tempo real de todos os dispositivos</span>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total de Serviços</div>
+        <div class="stat-value yellow" id="stat-total">–</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Aguardando Validação</div>
+        <div class="stat-value" id="stat-pending">–</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Líquido (R$)</div>
+        <div class="stat-value green" id="stat-valor">–</div>
+      </div>
+    </div>
+
+    <div class="records-section">
+      <div class="records-header">
+        <div class="records-title">Registros de Serviços</div>
+        <div class="filter-row">
+          <button class="filter-btn active" onclick="filtrar('todos',this)">Todos</button>
+          <button class="filter-btn" onclick="filtrar('pendente',this)">Pendentes</button>
+          <button class="filter-btn" onclick="filtrar('validado',this)">Validados</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div id="table-loading" class="loading-overlay"><span class="spinner"></span>Carregando dados da nuvem...</div>
+        <table id="main-table" style="display:none">
+          <thead>
+            <tr>
+              <th>Prestador</th><th>CPF / PIX</th><th>Serviço</th><th>Data</th>
+              <th>Valor Bruto</th><th>Valor Líquido</th><th>Status</th><th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="records-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="empty-state" style="display:none">
+          <div class="icon">📋</div>
+          <p>Nenhum serviço registrado ainda.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <button class="modal-close" onclick="fecharModal()">×</button>
+    <h2>📄 Pré-visualização do RPA</h2>
+    <div class="rpa-preview" id="rpa-preview-content"></div>
+    <div class="field email-field">
+      <label>Email do gerente/líder para envio</label>
+      <input type="email" id="modal-email" placeholder="gerente@2vconveniencias.com.br">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn-primary" onclick="gerarPDF()" style="flex:1;justify-content:center">⬇️ Baixar PDF</button>
+      <button class="btn-icon email" onclick="simularEnvioEmail()" style="padding:12px 20px;font-size:14px">📧 Email</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== JSONBIN CONFIG =====
+const BIN_ID   = '6a1334cc6877513b27c6c4bc';
+const API_KEY  = '$2a$10$vifpWRNnBgvv6JVsPFai.eva.VXlqKXOUBObTQChVg4FEp9DkkzVa';
+const BIN_URL  = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+const HEADERS  = { 'Content-Type': 'application/json', 'X-Master-Key': API_KEY };
+
+const MANAGER_PASS = '2v2024';
+let registros = [];
+let currentFilter = 'todos';
+let currentRecordIndex = null;
+
+// ===== JSONBIN HELPERS =====
+async function lerDados() {
+  const r = await fetch(BIN_URL + '/latest', { headers: HEADERS });
+  const j = await r.json();
+  return j.record.registros || [];
+}
+
+async function salvarDados(lista) {
+  await fetch(BIN_URL, {
+    method: 'PUT',
+    headers: HEADERS,
+    body: JSON.stringify({ registros: lista })
+  });
+}
+
+// ===== UTILS =====
+function fmt(v) { return 'R$ ' + parseFloat(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtDate(d) { if(!d)return''; const [y,m,day]=d.split('-'); return `${day}/${m}/${y}`; }
+
+function showToast(msg, isError=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(()=>t.className='toast', 3500);
+}
+
+function switchView(v, btn) {
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ===== CALCULAR =====
+// O freelancer digita quanto quer receber na mão (líquido).
+// O sistema calcula o valor bruto necessário para que, após descontos, sobre exatamente esse valor.
+// Fórmula: bruto = liquido / (1 - totalAliq/100)
+function calcular() {
+  const liquido  = parseFloat(document.getElementById('f_valor').value||0);
+  const inssAliq = parseFloat(document.getElementById('f_inss_aliq').value||0);
+  const issAliq  = parseFloat(document.getElementById('f_iss_aliq').value||0);
+  const totalAliq = inssAliq + issAliq;
+  const bruto = totalAliq >= 100 ? liquido : liquido / (1 - totalAliq / 100);
+  const inss  = bruto * inssAliq / 100;
+  const iss   = bruto * issAliq  / 100;
+  document.getElementById('f_inss_val').value = fmt(inss);
+  document.getElementById('f_iss_val').value  = fmt(iss);
+  document.getElementById('f_bruto').value    = fmt(bruto);
+  document.getElementById('f_liquido').value  = fmt(liquido);
+}
+
+document.getElementById('f_data').value = new Date().toISOString().split('T')[0];
+calcular();
+
+// ===== FREELANCER SUBMIT =====
+async function enviarServico() {
+  const nome   = document.getElementById('f_nome').value.trim();
+  const cpf    = document.getElementById('f_cpf').value.trim();
+  const rg     = document.getElementById('f_rg').value.trim();
+  const servico= document.getElementById('f_servico').value.trim();
+  const data   = document.getElementById('f_data').value;
+  const liquido  = parseFloat(document.getElementById('f_valor').value||0);
+
+  if (!nome||!cpf||!rg||!servico||!data||liquido<=0) {
+    showToast('⚠️ Preencha todos os campos obrigatórios (*)', true);
+    return;
+  }
+
+  const btn = document.getElementById('btn-enviar');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Enviando...';
+
+  const inssAliq  = parseFloat(document.getElementById('f_inss_aliq').value||0);
+  const issAliq   = parseFloat(document.getElementById('f_iss_aliq').value||0);
+  const totalAliq = inssAliq + issAliq;
+  const bruto     = totalAliq >= 100 ? liquido : liquido / (1 - totalAliq / 100);
+  const inssVal   = bruto * inssAliq / 100;
+  const issVal    = bruto * issAliq  / 100;
+
+  const registro = {
+    id: Date.now(),
+    nome, cpf, rg,
+    pis:   document.getElementById('f_pis').value.trim(),
+    pix:   cpf,
+    email: document.getElementById('f_email').value.trim(),
+    servico, data,
+    valor: bruto,      // valor bruto que vai no RPA
+    liquido,           // valor que a pessoa quer receber
+    inssAliq, inssVal, issAliq, issVal,
+    irpf: 0,
+    status: 'pendente',
+    createdAt: new Date().toISOString()
+  };
+
+  try {
+    const lista = await lerDados();
+    lista.push(registro);
+    await salvarDados(lista);
+    limparForm();
+    showToast('✅ Serviço enviado! A gerência irá validar em breve.');
+  } catch(e) {
+    showToast('❌ Erro ao enviar. Verifique sua conexão.', true);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '✅ Enviar para Aprovação';
+}
+
+function limparForm() {
+  ['f_nome','f_cpf','f_rg','f_pis','f_email','f_servico','f_pix'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f_valor').value='';
+  document.getElementById('f_inss_aliq').value='11';
+  document.getElementById('f_iss_aliq').value='0';
+  document.getElementById('f_data').value=new Date().toISOString().split('T')[0];
+  calcular();
+}
+
+// ===== MANAGER LOGIN =====
+function fazerLogin() {
+  if (document.getElementById('senha-input').value === MANAGER_PASS) {
+    document.getElementById('manager-login').style.display = 'none';
+    document.getElementById('manager-panel').classList.add('active');
+    document.getElementById('login-error').style.display = 'none';
+    carregarDados();
+  } else {
+    document.getElementById('login-error').style.display = 'block';
+    document.getElementById('senha-input').value = '';
+  }
+}
+
+function sairGerencia() {
+  document.getElementById('manager-login').style.display = 'flex';
+  document.getElementById('manager-panel').classList.remove('active');
+  document.getElementById('senha-input').value = '';
+}
+
+// ===== LOAD DATA =====
+async function carregarDados() {
+  document.getElementById('table-loading').style.display = 'block';
+  document.getElementById('main-table').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'none';
+
+  try {
+    registros = await lerDados();
+    renderTabela();
+  } catch(e) {
+    showToast('❌ Erro ao carregar dados da nuvem.', true);
+    document.getElementById('table-loading').style.display = 'none';
+  }
+}
+
+// ===== RENDER TABLE =====
+function filtrar(tipo, btn) {
+  currentFilter = tipo;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTabela();
+}
+
+function renderTabela() {
+  document.getElementById('table-loading').style.display = 'none';
+  const tbody = document.getElementById('records-tbody');
+  let lista = currentFilter === 'todos' ? registros : registros.filter(r=>r.status===currentFilter);
+
+  if (lista.length === 0) {
+    document.getElementById('main-table').style.display = 'none';
+    document.getElementById('empty-state').style.display = 'block';
+  } else {
+    document.getElementById('main-table').style.display = 'table';
+    document.getElementById('empty-state').style.display = 'none';
+  }
+
+  tbody.innerHTML = '';
+  lista.forEach(r => {
+    const realIdx = registros.indexOf(r);
+    const statusMap = {
+      pendente: '<span class="status-badge badge-pending">⏳ Pendente</span>',
+      validado: '<span class="status-badge badge-validated">✅ Validado</span>',
+      enviado:  '<span class="status-badge badge-sent">📧 Enviado</span>'
+    };
+    const acoes = r.status === 'pendente'
+      ? `<button class="btn-icon validate" onclick="validar(${realIdx})">✅ Validar</button>`
+      : `<button class="btn-icon pdf" onclick="abrirModal(${realIdx})">📄 RPA</button>
+         <button class="btn-icon email" onclick="abrirModal(${realIdx},true)">📧 Email</button>`;
+
+    tbody.innerHTML += `<tr>
+      <td><strong>${r.nome}</strong></td>
+      <td style="font-family:'DM Mono',monospace;font-size:11px">${r.cpf}<br><span style="color:var(--accent)">PIX: ${r.pix||r.cpf}</span></td>
+      <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.servico}</td>
+      <td>${fmtDate(r.data)}</td>
+      <td>${fmt(r.valor)}</td>
+      <td style="color:var(--green)">${fmt(r.liquido)}</td>
+      <td>${statusMap[r.status]||''}</td>
+      <td><div class="action-btns">${acoes}
+        <button class="btn-icon delete" onclick="deletar(${realIdx})">🗑</button>
+      </div></td>
+    </tr>`;
+  });
+
+  // stats
+  document.getElementById('stat-total').textContent = registros.length;
+  document.getElementById('stat-pending').textContent = registros.filter(r=>r.status==='pendente').length;
+  const total = registros.reduce((a,r)=>a+(r.liquido||0),0);
+  document.getElementById('stat-valor').textContent = total.toLocaleString('pt-BR',{minimumFractionDigits:2});
+}
+
+async function validar(idx) {
+  registros[idx].status = 'validado';
+  await salvarDados(registros);
+  renderTabela();
+  showToast('✅ Serviço validado! Agora pode gerar o RPA.');
+}
+
+async function deletar(idx) {
+  if (!confirm('Remover este registro?')) return;
+  registros.splice(idx,1);
+  await salvarDados(registros);
+  renderTabela();
+  showToast('Registro removido.');
+}
+
+// ===== MODAL =====
+function abrirModal(idx, focusEmail=false) {
+  currentRecordIndex = idx;
+  const r = registros[idx];
+  const numRecibo = String(r.id).slice(-6);
+
+  document.getElementById('rpa-preview-content').textContent =
+`RPA – RECIBO DE PAGAMENTO A AUTÔNOMO
+══════════════════════════════════════
+DADOS DO EMITENTE
+Recibo Nº: ${numRecibo}   Data: ${fmtDate(r.data)}
+Razão Social: 2V CONVENIENCIAS LTDA
+CNPJ: 45.352.386/0001-10
+Endereço: Rua Paulino Fernandes, 59
+          Rua Virgílio Várzea, 135 – Olaria
+Local: Rio de Janeiro / RJ
+
+DADOS DO PRESTADOR DE SERVIÇOS
+Nome: ${r.nome}
+CPF:  ${r.cpf}   RG: ${r.rg}
+PIS:  ${r.pis||'-'}
+
+💳 DADOS PARA PAGAMENTO VIA PIX
+Tipo: CPF   Chave: ${r.pix||r.cpf}
+⚠️  Pagamento EXCLUSIVAMENTE para esta chave CPF.
+
+SERVIÇO PRESTADO
+${r.servico}
+
+VALORES
+Valor Bruto:         ${fmt(r.valor)}
+INSS (${r.inssAliq}%):          ${fmt(r.inssVal)}
+ISS  (${r.issAliq}%):           ${fmt(r.issVal)}
+IRPF:                ${fmt(r.irpf||0)}
+
+VALOR LÍQUIDO A RECEBER: ${fmt(r.liquido)}
+
+_______________________________________
+Assinatura: ${r.nome}`;
+
+  if (r.email) document.getElementById('modal-email').value = r.email;
+  document.getElementById('modal-overlay').classList.add('open');
+  if (focusEmail) setTimeout(()=>document.getElementById('modal-email').focus(),300);
+}
+
+function fecharModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+// ===== PDF =====
+function gerarPDF() {
+  const r = registros[currentRecordIndex];
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const numRecibo = String(r.id).slice(-6);
+
+  doc.setFillColor(14,14,16); doc.rect(0,0,210,297,'F');
+  doc.setFillColor(245,197,24); doc.rect(0,0,210,22,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(0,0,0);
+  doc.text('2V CONVENIÊNCIAS LTDA',15,10);
+  doc.setFontSize(9); doc.text('CNPJ: 45.352.386/0001-10',15,16);
+  doc.setFontSize(11); doc.text('RPA – Nº '+numRecibo,150,10);
+  doc.setFontSize(9); doc.text('Data: '+fmtDate(r.data),150,16);
+
+  doc.setTextColor(245,197,24); doc.setFontSize(14); doc.setFont('helvetica','bold');
+  doc.text('RECIBO DE PAGAMENTO A AUTÔNOMO',105,35,{align:'center'});
+  doc.setDrawColor(42,42,53); doc.line(15,39,195,39);
+
+  const line = (label,value,y,hl=false) => {
+    doc.setFontSize(9); doc.setFont('helvetica','bold'); doc.setTextColor(180,180,190);
+    doc.text(label,15,y); doc.setFont('helvetica','normal');
+    doc.setTextColor(hl?[78,203,113]:[240,240,242]); if(hl)doc.setFontSize(10);
+    doc.text(String(value),75,y); doc.setFontSize(9);
+  };
+  const sec = (title,yy) => {
+    doc.setFillColor(31,31,37); doc.roundedRect(14,yy-5,182,8,2,2,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(245,197,24);
+    doc.text('▸  '+title,17,yy); return yy+8;
+  };
+
+  let y=48;
+  y=sec('DADOS DO EMITENTE',y); y+=2;
+  line('Razão Social:','2V CONVENIENCIAS LTDA',y); y+=6;
+  line('Endereço:','Rua Paulino Fernandes, 59 / Virgílio Várzea, 135 – Olaria',y); y+=6;
+  line('Cidade/UF:','Rio de Janeiro / RJ',y); y+=10;
+
+  y=sec('DADOS DO PRESTADOR',y); y+=2;
+  line('Nome:',r.nome,y); y+=6;
+  line('CPF:',r.cpf,y); y+=6;
+  line('RG:',r.rg,y); y+=6;
+  if(r.pis){line('PIS:',r.pis,y);y+=6;}
+
+  // PIX box
+  doc.setFillColor(40,36,10); doc.roundedRect(14,y-2,182,18,3,3,'F');
+  doc.setDrawColor(245,197,24); doc.roundedRect(14,y-2,182,18,3,3,'S');
+  doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(245,197,24);
+  doc.text('💳  PAGAMENTO VIA PIX – CHAVE VÁLIDA',17,y+4);
+  doc.setFontSize(11); doc.text('Tipo: CPF     Chave: '+(r.pix||r.cpf),17,y+12);
+  doc.setFontSize(7); doc.setTextColor(200,180,80);
+  doc.text('⚠️  Pagamento efetuado EXCLUSIVAMENTE para esta chave PIX CPF.',17,y+17);
+  y+=24;
+
+  y=sec('SERVIÇO PRESTADO',y); y+=2;
+  doc.setFont('helvetica','normal'); doc.setTextColor(240,240,242); doc.setFontSize(9);
+  const linhas=doc.splitTextToSize(r.servico,170);
+  doc.text(linhas,15,y); y+=linhas.length*5+6;
+
+  y=sec('CÁLCULO E VALORES',y); y+=2;
+  line('Valor Bruto dos Serviços:',fmt(r.valor),y); y+=6;
+  line(`INSS Retido (${r.inssAliq}%):`,fmt(r.inssVal),y); y+=6;
+  line(`ISS Retido (${r.issAliq}%):`,fmt(r.issVal),y); y+=6;
+  line('IRPF Retido:',fmt(r.irpf||0),y); y+=6;
+
+  doc.setFillColor(245,197,24); doc.roundedRect(14,y-4,182,12,3,3,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(0,0,0);
+  doc.text('VALOR LÍQUIDO A RECEBER:',17,y+4);
+  doc.text(fmt(r.liquido),192,y+4,{align:'right'}); y+=18;
+
+  doc.setDrawColor(60,60,70);
+  doc.line(15,y+15,90,y+15); doc.setFont('helvetica','normal');
+  doc.setFontSize(8); doc.setTextColor(150,150,160);
+  doc.text('Assinatura do Prestador',15,y+20);
+  doc.text(r.nome,15,y+26);
+  doc.line(115,y+15,195,y+15);
+  doc.text('Assinatura / 2V Conveniências',115,y+20);
+
+  doc.setFillColor(20,20,24); doc.rect(0,282,210,15,'F');
+  doc.setFontSize(7); doc.setTextColor(100,100,110);
+  doc.text(`Gerado automaticamente · Sistema RPA 2V · ${new Date().toLocaleString('pt-BR')}`,105,291,{align:'center'});
+
+  doc.save(`RPA_${r.nome.split(' ')[0]}_${fmtDate(r.data).replace(/\//g,'-')}.pdf`);
+  showToast('📄 PDF gerado e baixado!');
+}
+
+// ===== EMAIL =====
+function simularEnvioEmail() {
+  const emailDest = document.getElementById('modal-email').value.trim();
+  if (!emailDest||!emailDest.includes('@')) { showToast('⚠️ Informe um email válido.',true); return; }
+  const r = registros[currentRecordIndex];
+  const assunto = encodeURIComponent(`RPA – ${r.nome} – ${fmtDate(r.data)}`);
+  const corpo = encodeURIComponent(`Olá,\n\nSegue RPA de ${r.nome} referente a ${fmtDate(r.data)}.\n\nServiço: ${r.servico}\nValor Bruto: ${fmt(r.valor)}\nValor Líquido: ${fmt(r.liquido)}\nPIX (CPF): ${r.pix||r.cpf}\n\nAtenciosamente,\n2V Conveniências LTDA`);
+  window.open(`mailto:${emailDest}?subject=${assunto}&body=${corpo}`,'_blank');
+  registros[currentRecordIndex].status='enviado';
+  salvarDados(registros);
+  renderTabela(); fecharModal();
+  showToast('📧 Email aberto! Lembre de anexar o PDF.');
+}
+
+document.getElementById('modal-overlay').addEventListener('click',function(e){if(e.target===this)fecharModal();});
+</script>
+</body>
+</html>
